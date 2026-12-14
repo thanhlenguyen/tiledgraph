@@ -1,5 +1,5 @@
 /* ============================================================
-   GeoRouting Lab â€” styles.css
+   GeoRouting Lab — styles.css
    Dark cartographic aesthetic: deep navy, monospace data, 
    color-coded routes, surgical precision
    ============================================================ */
@@ -28,7 +28,7 @@
   --r1: #ff9f3b;
   --r2: #a855f7;
 
-  /* Stop palette (TSP/VRP â€” up to 10 stops) */
+  /* Stop palette (TSP/VRP — up to 10 stops) */
   --s0:  #f43f5e;
   --s1:  #fb923c;
   --s2:  #facc15;
@@ -40,7 +40,7 @@
   --s8:  #86efac;
   --s9:  #fde68a;
 
-  --sidebar-w: 280px;
+  --sidebar-w: 360px;
   --radius:    6px;
   --font-ui:   'DM Sans', system-ui, sans-serif;
   --font-mono: 'Space Mono', monospace;
@@ -54,7 +54,8 @@ html, body {
   overflow: hidden;
 }
 
-/* â”€â”€ Map â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Map ──────────────────────────────────────────────────── */
+/* Make map expand fully */
 #map {
   position: absolute;
   inset: 0;
@@ -62,7 +63,7 @@ html, body {
   transition: left 0.4s cubic-bezier(0.4, 0.2, 0.2, 1);
 }
 
-/* â”€â”€ Sidebar Toggle Button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Sidebar Toggle Button ─────────────────────────────────── */
 .sidebar-toggle {
   position: fixed;
   right: -14px;
@@ -97,7 +98,7 @@ body:not(.sidebar-collapsed) .sidebar-toggle {
   transform: translateY(-50%) rotate(180deg);
 }
 
-/* â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Sidebar ──────────────────────────────────────────────── */
 /* Sidebar collapse animation */
 #sidebar {
   position: absolute;
@@ -131,7 +132,7 @@ body:not(.sidebar-collapsed) .sidebar-toggle {
 #sidebar::-webkit-scrollbar-track { background: transparent; }
 #sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
 
-/* â”€â”€ Floating Search Button (injected into top-right MapLibre control group - visible when sidebar collapsed) â”€â”€ */
+/* ── Floating Search Button (injected into top-right MapLibre control group - visible when sidebar collapsed) ── */
 .search-fab-btn {
   width: 29px !important;
   height: 29px !important;
@@ -154,7 +155,7 @@ body:not(.sidebar-collapsed) .sidebar-toggle {
   pointer-events: none !important;
 }
 
-/* â”€â”€ Search Section â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Search Section ───────────────────────────────────────── */
 .search-section {
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -285,7 +286,7 @@ body:not(.sidebar-collapsed) .sidebar-toggle {
 }
 .search-error { color: var(--red); }
 
-/* â”€â”€ Brand â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Brand ────────────────────────────────────────────────── */
 #brand {
   display: flex;
   align-items: center;
@@ -318,7 +319,7 @@ body:not(.sidebar-collapsed) .sidebar-toggle {
   margin-top: 1px;
 }
 
-/* â”€â”€ Tab bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Tab bar ──────────────────────────────────────────────── */
 #tab-bar {
   display: flex;
   border-bottom: 1px solid var(--border);
@@ -342,7 +343,7 @@ body:not(.sidebar-collapsed) .sidebar-toggle {
 .tab:hover  { color: var(--text); }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-/* â”€â”€ Tab panels â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Tab panels ───────────────────────────────────────────── */
 .tab-panel {
   display: none;
   flex-direction: column;
@@ -352,7 +353,7 @@ body:not(.sidebar-collapsed) .sidebar-toggle {
 }
 .tab-panel.active { display: flex; }
 
-/* â”€â”€ Typography helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Typography helpers ───────────────────────────────────── */
 .instruction {
   font-size: 0.72rem;
   color: var(--text-dim);
@@ -369,13 +370,13 @@ label {
   margin-bottom: 6px;
 }
 
-/* â”€â”€ Field row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Field row ────────────────────────────────────────────── */
 .field-row {
   display: flex;
   flex-direction: column;
 }
 
-/* â”€â”€ Segmented group â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Segmented group ──────────────────────────────────────── */
 .seg-group {
   display: flex;
   gap: 4px;
@@ -412,7 +413,7 @@ label {
   margin-top: 1px;
 }
 
-/* â”€â”€ Range input â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Range input ──────────────────────────────────────────── */
 input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
@@ -426,7 +427,7 @@ input[type="range"] {
   color: var(--accent);
 }
 
-/* â”€â”€ Button row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Button row ───────────────────────────────────────────── */
 .btn-row {
   display: flex;
   gap: 6px;
@@ -470,7 +471,7 @@ input[type="range"] {
 }
 .btn-ghost:hover { border-color: var(--red); color: var(--red); }
 
-/* â”€â”€ Pick status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Pick status ──────────────────────────────────────────── */
 .route-pick-container {
   display: flex;
   align-items: center; /* Vertically centers the swap button relative to the box */
@@ -539,7 +540,7 @@ input[type="range"] {
   background: var(--accent-glow);
 }
 
-/* â”€â”€ Mono stat â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Mono stat ────────────────────────────────────────────── */
 .mono-stat {
   font-family: var(--font-mono);
   font-size: 0.7rem;
@@ -548,7 +549,7 @@ input[type="range"] {
   line-height: 1.5;
 }
 
-/* â”€â”€ Timer bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Timer bar ────────────────────────────────────────────── */
 .timer-bar {
   height: 3px;
   background: var(--border2);
@@ -564,7 +565,7 @@ input[type="range"] {
   border-radius: 2px;
 }
 
-/* â”€â”€ Legend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Legend ───────────────────────────────────────────────── */
 .legend {
   display: flex;
   flex-direction: column;
@@ -600,7 +601,7 @@ input[type="range"] {
   text-align: right;
 }
 
-/* â”€â”€ Facility-specific: result card in legend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Facility-specific: result card in legend ─────────────── */
 .fac-item {
   display: flex;
   align-items: flex-start;
@@ -632,7 +633,7 @@ input[type="range"] {
 .fac-name { font-size: 0.73rem; color: var(--text); font-weight: 500; }
 .fac-meta { font-size: 0.65rem; color: var(--text-dim); margin-top: 1px; }
 
-/* â”€â”€ Status bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Status bar ───────────────────────────────────────────── */
 #status-bar {
   padding: 10px 14px;
   font-size: 0.72rem;
@@ -656,7 +657,7 @@ input[type="range"] {
   0%,100% { opacity: 1; } 50% { opacity: 0.7; }
 }
 
-/* â”€â”€ Stop / route markers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Stop / route markers ─────────────────────────────────── */
 .stop-marker {
   width: 24px; height: 24px;
   border-radius: 50%;
@@ -708,7 +709,7 @@ input[type="range"] {
   pointer-events: none;
 }
 
-/* â”€â”€ Layer switcher â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Layer switcher ───────────────────────────────────────── */
 .layer-switcher { display: flex; flex-direction: column; }
 .layer-switcher button {
   width: 62px !important; height: 28px !important;
@@ -729,7 +730,7 @@ input[type="range"] {
 .layer-switcher button.active,
 .layer-switcher button:hover { background: #e0f2fe !important; color: #0369a1 !important; }
 
-/* â”€â”€ Info Pointer Button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Info Pointer Button ──────────────────────────────────── */
 .info-pointer-btn {
   width: 29px !important; height: 29px !important;
   background: white !important;
@@ -744,7 +745,7 @@ input[type="range"] {
 .info-pointer-btn:hover { background: #f0f9ff !important; }
 .info-pointer-btn.active { background: #3b82f6 !important; }
 
-/* â”€â”€ Feature Info Panel (info pointer) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Feature Info Panel (info pointer) ───────────────────── */
 .feature-info-panel {
   position: fixed;
   top: 1rem;
@@ -841,7 +842,7 @@ input[type="range"] {
   max-width: 55%;
 }
 
-/* â”€â”€ MapLibre popup tweaks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── MapLibre popup tweaks ────────────────────────────────── */
 .maplibregl-popup-content {
   background: var(--surface2);
   color: var(--text);
@@ -863,7 +864,7 @@ input[type="range"] {
 #map.info-mode { cursor: crosshair; }
 #map.info-mode .maplibregl-canvas-container { cursor: crosshair; }
 
-/* â”€â”€ Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Responsive ───────────────────────────────────────────── */
 @media (max-width: 640px) {
   :root { --sidebar-w: 100%; }
   #map  { top: 240px; left: 0; bottom: 0; }

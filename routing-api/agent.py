@@ -49,6 +49,8 @@ from fastapi import APIRouter, Body, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import analytics     # Phase new tools: coverage, hotspots, site selection, …
+import tracking      # Phase realtime tools: fleet status, ETAs, events, nearest vehicle, re-plan
+import gps_history   # long-term driving history (DuckDB over the Parquet archive)
 import app as core   # your existing app.py — we reuse its client, helpers and endpoints
 
 logger = logging.getLogger("georouting.agent")
@@ -136,6 +138,12 @@ Area analytics (area_heatmap, coverage_analysis, find_hotspots, suggest_sites, d
 - suggest_sites ranks candidate locations by travel time only. Always say that land, zoning and cost
   still need checking on site. Never present them as final decisions.
 - Mention the time window (days) behind hotspot or failure numbers.
+
+Live fleet (fleet_status, vehicle_details, recent_events, nearest_vehicles, replan_routes)
+- Times from these tools are already local time (HH:MM). Do not convert them.
+- replan_routes only creates a DRAFT. Always say: "Review and approve it in the Fleet tab." Never claim
+  routes were changed or drivers were told.
+- When a vehicle is offline, say how long ago it last reported instead of guessing where it is now.
 
 Answer style
 - Reply in the user's language (Arabic or English).
@@ -572,9 +580,15 @@ TOOL_FUNCS = {
     "optimize_stops":        tool_optimize_stops,
 }
 
-# Phase 3 + 5 analytics tools live in analytics.py (read-only for the agent)
+# Phase analytics tools live in analytics.py (read-only for the agent)
 TOOLS += analytics.AGENT_TOOLS
 TOOL_FUNCS.update(analytics.AGENT_FUNCS)
+
+# Phase live-fleet tools live in tracking.py (read-only + DRAFT re-plans)
+TOOLS += tracking.AGENT_TOOLS
+TOOL_FUNCS.update(tracking.AGENT_FUNCS)
+TOOLS += gps_history.AGENT_TOOLS
+TOOL_FUNCS.update(gps_history.AGENT_FUNCS)
 
 
 async def run_tool(name: str, args: dict) -> tuple[dict, list]:
@@ -765,6 +779,12 @@ MOCK_HELP = ("Test mode (no AI model connected). I understand: a short address l
              "'10 20 30 minute drive area', 'nearest hospital/clinic/police/fire station', "
              "'route to the first one' (pick a point first for these), and for the current map view: "
              "'hot spots', 'hospital coverage 15 min', 'suggest 5 sites', 'demand heatmap', 'wrong pins'.")
+MOCK_FLEET_WORDS = {
+    "replan_routes":    ["replan", "re-plan", "reoptim", "re-optim", "إعادة تخطيط"],
+    "nearest_vehicles": ["nearest vehicle", "closest vehicle", "nearest truck", "أقرب مركبة"],
+    "recent_events":    ["event", "alert", "تنبيه", "أحداث"],
+    "fleet_status":     ["fleet", "vehicles", "who is late", "late", "الأسطول", "المركبات"],
+}
 MOCK_ANALYTICS = [   # (words, tool) — checked in order, against the current map view
     (["hot spot", "hotspot", "بؤر", "fail"], "find_hotspots"),
     (["coverage", "share", "percent", "%", "تغطية", "نسبة"], "coverage_analysis"),
@@ -791,6 +811,59 @@ async def _loop_mock(question: str, ctx, st: RunState) -> str:
     async def call(name, args):
         (_, result), = await _execute([("mock", name, args)], st)
         return result
+
+    # 0b. Long-term driving history (DuckDB over the GPS archive)
+    # Only clear "how much did they drive" phrasing: plain "km" also appears in
+    # "nearest clinic within 10 km", and Arabic "كم" just means "how many/much".
+    if (any(w in q for w in ("drove", "driven", "driving history", "how far", "mileage",
+                             "قطع", "المسافة المقطوعة", "تاريخ القيادة"))
+            or (("km" in q or "kilomet" in q) and "drive" in q)):
+        vid_h = re.search(r"\b([a-z]{1,5}-?\d{1,5})\b", q)            # SIM-1, H3, V12, TRK204
+        nd = re.search(r"(\d+)\s*(?:days?|يوم|أيام)", q)              # "last 7 days"
+        days = min(731, int(nd.group(1))) if nd else (365 if "year" in q else 30)
+        r = await call("driving_history", {"vehicle_id": vid_h.group().upper() if vid_h else None, "days": days})
+        if "error" in r or not r.get("vehicles"):
+            return r.get("error") or "No archived GPS for that period yet (today and yesterday are archived later)."
+        return f"Last {days} days (archived): " + "; ".join(
+            f"**{v['vehicle_id']}** {v['km']} km, {v['moving_hours']} h moving" for v in r["vehicles"][:5])
+
+    # 0a. Live fleet
+    # Vehicle ids like SIM-1, TRK-204, V12 (letters-hyphen-digits, or v + digits)
+    vid = re.search(r"\b([a-z]+-\d+|v\d+)\b", q)
+    ftool = next((t for t, words in MOCK_FLEET_WORDS.items() if any(w in q for w in words)), None)
+    if ftool == "replan_routes":
+        excl = ([x.upper() for x in re.findall(r"\b([a-z]+-\d+|v\d+)\b", q)]
+                if ("without" in q or "except" in q or "بدون" in q) else [])
+        r = await call("replan_routes", {"exclude_vehicles": excl})
+        if "error" in r:
+            return r["error"]
+        return (f"Draft plan **#{r['plan_id']}**: late stops {r['late_stops_before']} → {r['late_stops_after']}, "
+                f"{r['jobs_moved']} stops moved, {len(r['unassigned'])} unassigned. Review and approve it in the Fleet tab.")
+    if ftool == "nearest_vehicles":
+        if not pt:
+            return need_point
+        r = await call("nearest_vehicles", {"origin": pt})
+        if "error" in r or not r.get("vehicles"):
+            return r.get("error") or r.get("message")
+        return "Closest by driving time:\n" + "\n".join(
+            f"{i + 1}. **{v['vehicle_id']}** — {v['drive_minutes']} min" for i, v in enumerate(r["vehicles"]))
+    if ftool == "recent_events":
+        r = await call("recent_events", {"minutes": 60})
+        return "\n".join(f"{e['time']} {e['message']}" for e in r["events"][:8]) or "No events in the last hour."
+    if vid and not ftool:
+        r = await call("vehicle_details", {"vehicle_id": vid.group().upper()})
+        if "error" in r:
+            return r["error"]
+        nxt = next((s for s in r["stops"]), None)
+        return (f"**{r['vehicle_id']}** is {r['status']}, {len(r['stops'])} stops left"
+                + (f". Next: {nxt['name']} at {nxt['eta']}" + (f" (~{nxt['late_min']} min late)" if (nxt['late_min'] or 0) > 0 else "")
+                   if nxt else "") + ".")
+    if ftool == "fleet_status":
+        r = await call("fleet_status", {})
+        s = r["summary"]
+        late = [v["id"] for v in r["vehicles"] if v["late_stops"]]
+        return (f"{s['vehicles']} vehicles: {s['moving']} moving, {s['stopped']} stopped, {s['offline']} offline. "
+                f"**{s['late_stops']}** late stops" + (f" ({', '.join(late)})" if late else "") + ".")
 
     # 0. Area analytics on the current map view
     tool = next((t for words, t in MOCK_ANALYTICS if any(w in q for w in words)), None)

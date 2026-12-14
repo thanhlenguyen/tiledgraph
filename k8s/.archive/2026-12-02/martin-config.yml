@@ -13,7 +13,7 @@ base_path: null
 # Preferred compression (brotli is generally better)
 preferred_encoding: brotli
 
-web_ui: enable-for-all
+web_ui: enableforall
 
 # Worker processes 
 worker_processes: 8
@@ -49,7 +49,7 @@ on_invalid: warn
 # ==================== POSTGRES ====================
 
 postgres:
-  connection_string: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgis:5432/${POSTGRES_DB}?sslmode=disable 
+  connection_string: ${DATABASE_URL}
   default_srid: 4326
 
   # Auto-publish configuration (modernized from your old settings)
@@ -79,7 +79,7 @@ pmtiles:
   convert_to_mlt: auto
 
   paths:
-    - /pmtiles
+    - /mapservice/data/pmtiles
   # sources:                     # Uncomment and configure if using named sources
   #   administrative: /pmtiles/administrative.pmtiles
   #   ...
@@ -87,9 +87,14 @@ pmtiles:
 # ==================== MBTILES ====================
 
 mbtiles:
-  paths: []
-  # sources: {}                  # Named sources if needed
   convert_to_mlt: auto
+  convert_to_mvt: auto
+  paths: []
+  sources:
+    satellite_9_6: /mapservice/data/mbtiles/598D39F2059E4607B22D4A0EE86E8BD5.mbtiles
+    satellite_9_7: /mapservice/data/mbtiles/2812072D27F7437EA9CEF8014947A278.mbtiles
+    satellite_10_6: /mapservice/data/mbtiles/9248D0C1038F40CEA524DEB60CC35C06.mbtiles
+    satellite_10_7: /mapservice/data/mbtiles/3ED20D606614402A9490917D67A395E7.mbtiles
 
 # ==================== SPRITES & FONTS ====================
 
@@ -97,21 +102,24 @@ sprites:
   cache:
     size_mb: 64
   paths:
-    - /sprites
+    - /mapservice/data/sprites
   # sources: {}
 
 fonts:
   cache:
     size_mb: 64
   paths:
-    - /fonts
+    - /mapservice/data/fonts
   # sources: {}
 
 # ==================== STYLES ====================
 
 styles:
   paths:
-    - /styles
+    - /mapservice/tileserver/styles/mt-basic-style.json
+    - /mapservice/tileserver/styles/mt-sat-style.json
+    - /mapservice/tileserver/styles/mt-3d-style.json
+    - /mapservice/tileserver/styles/mt-bdf-style.json
   # sources:
   #   basic-style: /styles/style.json
   #   ...
@@ -119,4 +127,4 @@ styles:
     enabled: false             # Experimental server-side rendering
 
 # TileJSON version parameter for better CDN caching (new feature)
-tilejson_url_version_param: version
+tilejson_url_version_param: null

@@ -1,0 +1,133 @@
+/* ============================================================
+   GeoRouting Lab — fleet.css
+   Fleet tab (live tracking). Uses the tokens from styles.css.
+   ============================================================ */
+
+/* Six tabs: wrap into two rows of three instead of squeezing */
+#tab-bar { flex-wrap: wrap; }
+#tab-bar .tab { flex: 1 0 33.3%; }
+
+.fleet-badge {
+  display: inline-block;
+  min-width: 16px;
+  margin-left: 3px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font: 700 0.6rem/16px var(--font-mono);
+  vertical-align: 1px;
+}
+.fleet-badge.hidden { display: none; }
+
+.fleet-head { display: flex; justify-content: space-between; align-items: center; }
+.fleet-conn { font: 0.7rem var(--font-mono); color: var(--text-dim); }
+.fleet-conn.live { color: var(--green); }
+.fleet-conn.down { color: var(--amber); }
+.fleet-check {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0; text-transform: none; letter-spacing: 0;
+  font: 400 0.72rem var(--font-ui); color: var(--text-dim); cursor: pointer;
+}
+
+/* Four numbers at the top: the dispatcher's at-a-glance state */
+.fleet-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fleet-kpi {
+  padding: 8px 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.fleet-kpi b { display: block; font: 700 1.1rem var(--font-mono); color: var(--text); }
+.fleet-kpi span { font-size: 0.62rem; color: var(--text-dim); }
+.fleet-kpi.warn b { color: var(--amber); }
+.fleet-kpi.bad { border-color: var(--red); }
+.fleet-kpi.bad b { color: var(--red); }
+
+.fleet-section-title {
+  margin-top: 4px;
+  font-size: 0.68rem; font-weight: 600; color: var(--text-dim);
+  padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+
+/* Vehicle list */
+.fleet-list { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
+.fleet-row {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 7px 4px; border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.fleet-row:hover { background: rgba(59, 158, 255, 0.06); }
+.fleet-row.selected { background: rgba(59, 158, 255, 0.12); }
+.fleet-dot { flex-shrink: 0; width: 10px; height: 10px; margin-top: 3px; border-radius: 50%; }
+.fleet-row-main { flex: 1; min-width: 0; }
+.fleet-row-top { display: flex; justify-content: space-between; gap: 6px; font-size: 0.74rem; }
+.fleet-row-sub { font-size: 0.66rem; color: var(--text-dim); margin-top: 2px; }
+.fleet-st { font-size: 0.64rem; color: var(--text-dim); white-space: nowrap; }
+.fleet-st.moving  { color: var(--green); }
+.fleet-st.stopped { color: var(--amber); }
+.fleet-st.offline { color: var(--red); }
+.fleet-late { color: var(--red); font-weight: 600; }
+.fleet-tag {
+  padding: 0 5px; border: 1px solid var(--border2); border-radius: 3px;
+  font-size: 0.6rem; color: var(--text-dim); font-weight: 400;
+}
+
+/* Selected vehicle + draft plan cards */
+.fleet-detail, .fleet-draft {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; background: var(--surface2);
+  border: 1px solid var(--border2); border-radius: var(--radius);
+}
+.fleet-detail.hidden, .fleet-draft.hidden { display: none; }
+.fleet-draft { border-color: #a855f7; }
+.fleet-draft-title { font-weight: 600; font-size: 0.8rem; color: #c084fc; }
+.fleet-detail-head { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+.fleet-detail-head .agent-icon-btn { margin-left: auto; }
+.fleet-detail-meta { font-size: 0.66rem; color: var(--text-dim); }
+.fleet-stops { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+.fleet-stops th { text-align: left; font-weight: 600; color: var(--text-dim); padding: 2px 0; }
+.fleet-stops td { padding: 3px 0; border-top: 1px solid var(--border); }
+.fleet-stops td:nth-child(2) { font-family: var(--font-mono); }
+.fleet-stops td:nth-child(3) { text-align: right; color: var(--text-dim); }
+.fleet-stops tr.late td:nth-child(3) { color: var(--red); font-weight: 600; }
+.fleet-wide { width: 100%; }
+.ana-stat-value.good { color: var(--green); }
+.ana-stat-value.bad  { color: var(--red); }
+
+/* Events feed */
+.fleet-events { display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; }
+.fleet-ev {
+  display: flex; gap: 8px; padding: 5px 4px 5px 8px;
+  border-left: 3px solid var(--border2); border-bottom: 1px solid var(--border);
+  font-size: 0.68rem; cursor: pointer;
+}
+.fleet-ev.warn  { border-left-color: var(--amber); }
+.fleet-ev.alert { border-left-color: var(--red); background: rgba(244, 63, 94, 0.07); }
+.fleet-ev-time { font-family: var(--font-mono); color: var(--text-dim); flex-shrink: 0; }
+.fleet-ev-msg { color: var(--text); }
+
+.fleet-layers { display: flex; gap: 14px; }
+.fleet-geo-form { display: flex; flex-direction: column; gap: 6px; }
+.fleet-input {
+  padding: 8px 10px; background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border2); border-radius: var(--radius); font: 0.74rem var(--font-ui);
+}
+.fleet-input:focus { outline: none; border-color: var(--accent); }
+.fleet-geo-btn.picking { border-color: var(--green); color: var(--green); }
+.fleet-geo-pop { display: flex; flex-direction: column; gap: 6px; }
+.fleet-geo-pop div { color: var(--text-dim); }
+
+/* Vehicle markers: background = vehicle colour; ring = status */
+.stop-marker.fleet-veh { width: 28px; height: 28px; font-size: 9px; transition: transform 0.1s; }
+.stop-marker.fleet-veh.moving  { border-color: var(--green); }
+.stop-marker.fleet-veh.offline { filter: grayscale(1); opacity: 0.55; }
+.stop-marker.fleet-veh.late    { border-color: var(--red); animation: fleet-late 1.6s ease-in-out infinite; }
+.stop-marker.fleet-veh.selected { border-color: #fff; border-width: 3px; transform: scale(1.2); z-index: 5; }
+.stop-marker.fleet-draft-stop { width: 18px; height: 18px; font-size: 8px; opacity: 0.9; }
+
+@keyframes fleet-late {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+  50%      { box-shadow: 0 0 0 7px rgba(244, 63, 94, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .stop-marker.fleet-veh.late { animation: none; } }

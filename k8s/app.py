@@ -1242,8 +1242,8 @@ async def nearest_facility_pg(
 # geo_point fields, and the code below handles both.
 # =============================================================================
 
-@app.get("/nearest_facility_val", tags=["Facility"])
-async def nearest_facility_val(
+@app.get("/nearest_facility_es", tags=["Facility"])
+async def nearest_facility_es(
     lon:             Annotated[float, Query(ge=-180, le=180)],
     lat:             Annotated[float, Query(ge=-90,  le=90)],
     type:            str   = "hospital",
@@ -1254,14 +1254,14 @@ async def nearest_facility_val(
     """
     Find the nearest facilities using Elasticsearch, then route to each one.
 
-    ALGORITHM (3 steps — identical contract to /nearest_facility_pg)
+    ALGORITHM (3 steps — identical contract to /nearest_facility_es)
     ─────────────────────────────────────────────────────────────────
     1. ES geo_distance filter: find candidates within max_distance_km.
        Sorted by crow-fly distance so Valhalla matrix gets the best candidates.
     2. Valhalla matrix: one HTTP call ranks all candidates by actual drive time.
     3. Valhalla /route (concurrent): fetch turn-by-turn geometry in parallel.
 
-    The response shape is identical to /nearest_facility_pg so the frontend
+    The response shape is identical to /nearest_facility_es so the frontend
     does not need to know which backend was used.
     """
     facility_type = type.lower().strip()

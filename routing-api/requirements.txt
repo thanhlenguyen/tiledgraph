@@ -9,3 +9,5 @@ h3>=4              # NEW: H3 hexagon indexing (analytics)
 shapely>=2         # NEW: point-in-polygon for travel-time areas (pulls in numpy)
 numpy
 ortools            # NEW, optional: exact site selection (method "exact"); greedy works without it
+redis>=5           # NEW: live tracking queue, latest positions, live updates (Phase 1 + 4)
+duckdb>=1.1,<3       # NEW: GPS history queries over the Parquet archive (gps_history.py, gps_archive.py)

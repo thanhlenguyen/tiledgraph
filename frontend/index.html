@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/agent.css">   <!-- NEW: map assistant panel -->
   <link rel="stylesheet" href="css/analytics.css"> <!-- NEW: Analytics tab -->
+  <link rel="stylesheet" href="css/fleet.css">     <!-- NEW: Fleet tab (live tracking) -->
 </head>
 <body>
 
@@ -29,7 +30,6 @@
 
   <!-- ── Sidebar ─────────────────────────────────────────── -->
   <nav id="sidebar">
-    
 
     <!-- ── Search Section (top, slides sidebar down when results appear) ── -->
     <div id="search-section" class="search-section">
@@ -66,6 +66,7 @@
       <button class="tab"        data-tab="isochrone" onclick="switchTab('isochrone')">Isochrone</button>
       <button class="tab"        data-tab="facility"  onclick="switchTab('facility')">Facility</button>
       <button class="tab"        data-tab="analytics" onclick="switchTab('analytics')">Analytics</button>
+      <button class="tab"        data-tab="fleet"     onclick="switchTab('fleet')">Fleet <span id="fleet-tab-badge" class="fleet-badge hidden"></span></button>
     </div>
 
     <!-- ══════════════════════════════════════════════════════
@@ -228,7 +229,7 @@
     </div>
 
     <!-- ══════════════════════════════════════════════════════
-         TAB 5 — ANALYTICS (Phase 3 + 5)
+         TAB 5 — ANALYTICS (Phase Analytics)
          Every analysis runs on the area currently visible on the map.
     ══════════════════════════════════════════════════════ -->
     <div id="tab-analytics" class="tab-panel">
@@ -344,6 +345,56 @@
 
     </div>
 
+    <!-- ══════════════════════════════════════════════════════
+         TAB 6 — FLEET (Phase realtime): live vehicles, ETAs, alerts, re-planning
+    ══════════════════════════════════════════════════════ -->
+    <div id="tab-fleet" class="tab-panel">
+
+      <div class="fleet-head">
+        <span id="fleet-conn" class="fleet-conn">Connecting…</span>
+        <label class="fleet-check"><input type="checkbox" id="fleet-show" checked onchange="fleetToggleVehicles()"> Vehicles on map</label>
+      </div>
+
+      <div id="fleet-summary" class="fleet-summary"></div>
+
+      <!-- Selected vehicle -->
+      <div id="fleet-detail" class="fleet-detail hidden"></div>
+
+      <!-- Draft plan waiting for approval -->
+      <div id="fleet-draft" class="fleet-draft hidden"></div>
+
+      <div class="btn-row">
+        <button class="btn-action" id="fleet-replan-btn" onclick="fleetReplan([])">Re-plan open stops</button>
+      </div>
+
+      <div class="fleet-section-title">Vehicles</div>
+      <div id="fleet-list" class="fleet-list"></div>
+
+      <div class="fleet-section-title">Events</div>
+      <div id="fleet-events" class="fleet-events"></div>
+
+      <div class="fleet-section-title">Map layers</div>
+      <div class="fleet-layers">
+        <label class="fleet-check"><input type="checkbox" id="fleet-show-jobs" checked onchange="fleetRenderJobs()"> Stops</label>
+        <label class="fleet-check"><input type="checkbox" id="fleet-show-geo" checked onchange="fleetRenderGeofences()"> Geofences</label>
+      </div>
+
+      <div class="fleet-section-title">Add geofence</div>
+      <div class="fleet-geo-form">
+        <input id="fleet-geo-name" class="fleet-input" placeholder="Name, e.g. Road works King Fahd Rd">
+        <select id="fleet-geo-kind" class="ana-select">
+          <option value="restricted">Restricted: alert on enter</option>
+          <option value="zone">Assigned zone: alert on exit</option>
+          <option value="customer">Customer site: log enter and exit</option>
+          <option value="depot">Depot: log enter and exit</option>
+        </select>
+        <label>Radius <span class="mono-val" id="fleet-geo-r-val">300 m</span></label>
+        <input type="range" id="fleet-geo-r" min="50" max="3000" step="50" value="300"
+               oninput="document.getElementById('fleet-geo-r-val').textContent=this.value+' m'">
+        <button class="btn-ghost fleet-geo-btn" id="fleet-geo-btn" onclick="fleetPickGeofence()">📍 Click map to place</button>
+      </div>
+
+    </div>
     <!-- ── Status bar (shared) ────────────────────────────── -->
     <div id="status-bar"></div>
 
@@ -359,5 +410,6 @@
   <script src="js/scripts.js"></script>
   <script src="js/agent.js"></script>            <!-- NEW: map assistant (load after scripts.js) -->
   <script src="js/analytics.js"></script>        <!-- NEW: Analytics tab (load after scripts.js) -->
+  <script src="js/fleet.js"></script>            <!-- NEW: Fleet tab, live tracking (load after scripts.js) -->
 </body>
 </html>

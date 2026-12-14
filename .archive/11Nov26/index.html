@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>GeoRouting Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/agent.css">   <!-- NEW: map assistant panel -->
+  <link rel="stylesheet" href="css/analytics.css"> <!-- NEW: Analytics tab -->
+</head>
+<body>
+
+  <div id="map"></div>
+
+  <!-- Feature Info Panel (info pointer mode) -->
+  <div id="feature-info-panel" class="feature-info-panel hidden">
+    <div class="feature-info-header">
+      <h3>Feature Information</h3>
+      <button id="close-feature-info" class="close-btn">✕</button>
+    </div>
+    <div id="feature-info-content" class="feature-info-content">
+        <p class="info-hint">Click on any feature to see details</p>
+    </div>
+  </div>
+
+  <!-- ── Sidebar ─────────────────────────────────────────── -->
+  <nav id="sidebar">
+    
+
+    <!-- ── Search Section (top, slides sidebar down when results appear) ── -->
+    <div id="search-section" class="search-section">
+      <div class="search-header" id="search-toggle" onclick="toggleSearchPanel()">
+        <span>🔍 Search Vertical Address</span>
+        <span id="search-chevron" class="search-chevron">▾</span>
+      </div>
+      <div id="search-body" class="search-body">
+        <div class="dataset-selector">
+          <label><input type="radio" name="dataset" value="va_building" checked> Building Floors</label>
+          <label><input type="radio" name="dataset" value="spl_units"> SPL Units</label>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="Vertical Address, Short Address..." onkeypress="if(event.key==='Enter') searchUnits()" />
+          <button onclick="searchUnits()">Search</button>
+        </div>
+        <div id="results" class="results-list"></div>
+      </div>
+    </div>
+
+    <!-- Brand -->
+    <div id="brand">
+      <span class="brand-icon">◈</span>
+      <div>
+        <div class="brand-title">GeoRouting - Location tasks</div>
+        <!-- <div class="brand-sub">Valhalla · VROOM</div> -->
+      </div>
+    </div>
+
+    <!-- Tab bar -->
+    <div id="tab-bar">
+      <button class="tab active" data-tab="route"     onclick="switchTab('route')">Route</button>
+      <button class="tab"        data-tab="vrp"       onclick="switchTab('vrp')">VRP / TSP</button>
+      <button class="tab"        data-tab="isochrone" onclick="switchTab('isochrone')">Isochrone</button>
+      <button class="tab"        data-tab="facility"  onclick="switchTab('facility')">Facility</button>
+      <button class="tab"        data-tab="analytics" onclick="switchTab('analytics')">Analytics</button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         TAB 1 — ROUTE COMPARISON
+    ══════════════════════════════════════════════════════ -->
+    <div id="tab-route" class="tab-panel active">
+
+      <p class="instruction">Pick a transport mode, then click two points on the map. Three route alternatives will be drawn simultaneously.</p>
+
+      <!-- Profile selector -->
+      <div class="field-row">
+        <label>Transport</label>
+        <div class="seg-group" id="route-profile-seg">
+          <button class="seg active" data-profile="auto"       onclick="routeSetProfile(this)">🚗 Car</button>
+          <button class="seg"        data-profile="bicycle"    onclick="routeSetProfile(this)">🚲 Bike</button>
+          <button class="seg"        data-profile="pedestrian" onclick="routeSetProfile(this)">🚶 Walk</button>
+        </div>
+      </div>
+
+      <!-- Click status -->
+      <div class="route-pick-container" >      
+        <div id="route-pick-status" class="pick-status">
+          <div class="pick-row">
+            <span id="route-s-dot" class="dot dot-start"></span>
+            <span id="route-s-label">Start — click map</span>
+          </div>
+          <div class="pick-row">
+            <span id="route-e-dot" class="dot dot-end"></span>
+            <span id="route-e-label">End — click map</span>
+          </div>
+        </div>
+        <div class="pick-swap-row">
+          <button class="btn-swap" onclick="routeSwapPoints()" title="Swap start ↔ end">⇅</button>
+        </div>
+      </div>  
+
+      <div class="btn-row">
+        <button class="btn-action" id="route-pick-btn" onclick="routeActivate()">📍 Pick Points</button>
+        <button class="btn-ghost"  onclick="routeClear()">✕ Clear</button>
+      </div>
+
+      <!-- Route legend -->
+      <div id="route-legend" class="legend hidden"></div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         TAB 2 — VRP / TSP
+    ══════════════════════════════════════════════════════ -->
+    <div id="tab-vrp" class="tab-panel">
+
+      <p class="instruction">Click at least 2 stops on the map. Each stop gets a unique color — the route segment leaving that stop matches its color. Optimal order computes 2 s after your last click.</p>
+
+      <div class="field-row">
+        <label>Transport</label>
+        <div class="seg-group" id="vrp-profile-seg">
+          <button class="seg active" data-profile="auto"       onclick="vrpSetProfile(this)">🚗 Car</button>
+          <button class="seg"        data-profile="bicycle"    onclick="vrpSetProfile(this)">🚲 Bike</button>
+          <button class="seg"        data-profile="pedestrian" onclick="vrpSetProfile(this)">🚶 Walk</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label>Mode</label>
+        <div class="seg-group">
+          <button class="seg active" data-vrpmode="vrp" onclick="vrpSetMode(this)">VRP <span class="seg-hint">↩ return</span></button>
+          <button class="seg"        data-vrpmode="tsp" onclick="vrpSetMode(this)">TSP <span class="seg-hint">→ open</span></button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-action" id="vrp-pick-btn" onclick="vrpActivate()">📌 Add Stops</button>
+        <button class="btn-ghost"  onclick="vrpClear()">✕ Clear</button>
+      </div>
+
+      <div id="vrp-counter" class="mono-stat">0 stops added</div>
+      <div id="vrp-timer-bar" class="timer-bar hidden"><div id="vrp-timer-fill"></div></div>
+      <div id="vrp-legend" class="legend hidden"></div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         TAB 3 — ISOCHRONE
+    ══════════════════════════════════════════════════════ -->
+    <div id="tab-isochrone" class="tab-panel">
+
+      <p class="instruction">Configure the contours, then click any point on the map to draw reachability rings.</p>
+
+      <div class="field-row">
+        <label>Transport</label>
+        <div class="seg-group" id="iso-profile-seg">
+          <button class="seg active" data-profile="auto"       onclick="isoSetProfile(this)">🚗 Car</button>
+          <button class="seg"        data-profile="bicycle"    onclick="isoSetProfile(this)">🚲 Bike</button>
+          <button class="seg"        data-profile="pedestrian" onclick="isoSetProfile(this)">🚶 Walk</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label>Levels <span class="mono-val" id="iso-levels-val">3</span></label>
+        <input type="range" id="iso-levels" min="1" max="5" value="3"
+               oninput="document.getElementById('iso-levels-val').textContent=this.value; if(window.isoState&&isoState.originLngLat) isoHandleClick(isoState.originLngLat)">
+      </div>
+
+      <div class="field-row">
+        <label>Interval <span class="mono-val" id="iso-interval-val">10 min</span></label>
+        <div class="seg-group">
+          <button class="seg"        data-interval="5"  onclick="isoSetInterval(this)">5 m</button>
+          <button class="seg active" data-interval="10" onclick="isoSetInterval(this)">10 m</button>
+          <button class="seg"        data-interval="15" onclick="isoSetInterval(this)">15 m</button>
+          <button class="seg"        data-interval="20" onclick="isoSetInterval(this)">20 m</button>
+          <button class="seg"        data-interval="30" onclick="isoSetInterval(this)">30 m</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-action" id="iso-pick-btn" onclick="isoActivate()">📍 Place Origin</button>
+        <button class="btn-ghost"  onclick="isoClear()">✕ Clear</button>
+      </div>
+
+      <div id="iso-legend" class="legend hidden"></div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         TAB 4 — NEAREST FACILITY
+    ══════════════════════════════════════════════════════ -->
+    <div id="tab-facility" class="tab-panel">
+
+      <p class="instruction">Select a facility type, set a search radius, then click a location on the map to find the nearest facilities with driving routes.</p>
+
+      <div class="field-row">
+        <label>Facility Type</label>
+        <div class="seg-group" id="facility-type-seg">
+          <button class="seg active" data-ftype="hospital"     onclick="facilitySetType(this)">🏥 Hospital</button>
+          <button class="seg"        data-ftype="fire station" onclick="facilitySetType(this)">🚒 Fire Stn</button>
+          <button class="seg"        data-ftype="police"       onclick="facilitySetType(this)">👮 Police</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label>Max Results <span class="mono-val" id="fac-count-val">5</span></label>
+        <input type="range" id="fac-count" min="1" max="10" value="5"
+               oninput="document.getElementById('fac-count-val').textContent=this.value">
+      </div>
+
+      <div class="field-row">
+        <label>Search Radius <span class="mono-val" id="fac-radius-val">5 km</span></label>
+        <input type="range" id="fac-radius" min="1" max="20" value="5"
+               oninput="document.getElementById('fac-radius-val').textContent=this.value+' km'">
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-action" id="fac-pick-btn" onclick="facilityActivate()">📍 Pick Location</button>
+        <button class="btn-ghost"  onclick="facilityClear()">✕ Clear</button>
+      </div>
+
+      <div id="fac-status" class="mono-stat"></div>
+      <div id="fac-legend" class="legend hidden"></div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         TAB 5 — ANALYTICS (Phase 3 + 5)
+         Every analysis runs on the area currently visible on the map.
+    ══════════════════════════════════════════════════════ -->
+    <div id="tab-analytics" class="tab-panel">
+
+      <p class="instruction">Runs on the area you see on the map. Zoom to a district or city first (up to 3,000 km²).</p>
+
+      <div class="field-row">
+        <label for="ana-type">Analysis</label>
+        <select id="ana-type" class="ana-select" onchange="analyticsShowFields()">
+          <option value="demand">Demand heatmap</option>
+          <option value="failrate">Delivery failure rate</option>
+          <option value="coverage">Facility coverage</option>
+          <option value="hotspots">Failure hot spots</option>
+          <option value="sites">Suggest new sites</option>
+          <option value="pins">Delivery-point corrections</option>
+        </select>
+        <p id="ana-help" class="ana-help"></p>
+      </div>
+
+      <div class="field-row" data-for="coverage sites">
+        <label for="ana-ftype" id="ana-ftype-label">Facility type</label>
+        <select id="ana-ftype" class="ana-select">
+          <option value="">None (start from zero)</option>
+          <option value="hospital" selected>🏥 Hospital</option>
+          <option value="clinic">🩺 Clinic</option>
+          <option value="police">👮 Police</option>
+          <option value="fire station">🚒 Fire station</option>
+        </select>
+      </div>
+
+      <div class="field-row" data-for="coverage sites">
+        <label>Time limit <span class="mono-val" id="ana-minutes-val">15 min</span></label>
+        <input type="range" id="ana-minutes" min="5" max="60" step="5" value="15"
+               oninput="document.getElementById('ana-minutes-val').textContent=this.value+' min'">
+      </div>
+
+      <div class="field-row" data-for="sites">
+        <label>New sites <span class="mono-val" id="ana-nsites-val">5</span></label>
+        <input type="range" id="ana-nsites" min="1" max="20" value="5"
+               oninput="document.getElementById('ana-nsites-val').textContent=this.value">
+      </div>
+
+      <div class="field-row" data-for="coverage sites">
+        <label>Transport</label>
+        <div class="seg-group" id="ana-profile">
+          <button class="seg active" data-v="auto"       onclick="segActivate('#ana-profile', this)">🚗 Car</button>
+          <button class="seg"        data-v="bicycle"    onclick="segActivate('#ana-profile', this)">🚲 Bike</button>
+          <button class="seg"        data-v="pedestrian" onclick="segActivate('#ana-profile', this)">🚶 Walk</button>
+        </div>
+      </div>
+
+      <div class="field-row" data-for="coverage sites">
+        <label>Who travels</label>
+        <div class="seg-group" id="ana-direction">
+          <button class="seg active" data-v="to_facility"   onclick="segActivate('#ana-direction', this)">People go there</button>
+          <button class="seg"        data-v="from_facility" onclick="segActivate('#ana-direction', this)">Service goes out</button>
+        </div>
+      </div>
+
+      <div class="field-row" data-for="hotspots">
+        <label>Method</label>
+        <div class="seg-group" id="ana-method">
+          <button class="seg active" data-v="gi_star" onclick="segActivate('#ana-method', this)">Hexagon stats</button>
+          <button class="seg"        data-v="dbscan"  onclick="segActivate('#ana-method', this)">Point clusters</button>
+        </div>
+      </div>
+
+      <div class="field-row" data-for="failrate hotspots">
+        <label>Period</label>
+        <div class="seg-group" id="ana-days">
+          <button class="seg"        data-v="7"  onclick="segActivate('#ana-days', this)">7 days</button>
+          <button class="seg active" data-v="30" onclick="segActivate('#ana-days', this)">30 days</button>
+          <button class="seg"        data-v="90" onclick="segActivate('#ana-days', this)">90 days</button>
+        </div>
+      </div>
+
+      <div class="field-row" data-for="demand failrate coverage hotspots sites">
+        <label>Hexagon size</label>
+        <div class="seg-group" id="ana-res">
+          <button class="seg"        data-v="9" onclick="segActivate('#ana-res', this)">Small</button>
+          <button class="seg active" data-v="8" onclick="segActivate('#ana-res', this)">Medium</button>
+          <button class="seg"        data-v="7" onclick="segActivate('#ana-res', this)">Large</button>
+        </div>
+      </div>
+
+      <div class="field-row" data-for="sites">
+        <label>Solver</label>
+        <div class="seg-group" id="ana-solver">
+          <button class="seg active" data-v="greedy" onclick="segActivate('#ana-solver', this)">Fast</button>
+          <button class="seg"        data-v="exact"  onclick="segActivate('#ana-solver', this)">Best (slower)</button>
+        </div>
+      </div>
+
+      <div class="field-row" data-for="pins">
+        <label>Show offsets over <span class="mono-val" id="ana-minoff-val">30 m</span></label>
+        <input type="range" id="ana-minoff" min="10" max="200" step="10" value="30"
+               oninput="document.getElementById('ana-minoff-val').textContent=this.value+' m'">
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-action" id="ana-run" onclick="analyticsRun()">Analyze this view</button>
+        <button class="btn-ghost" onclick="analyticsClear()">✕ Clear</button>
+      </div>
+
+      <div id="ana-status" class="mono-stat"></div>
+      <div id="ana-stats" class="ana-stats hidden"></div>
+      <div id="ana-legend" class="legend hidden"></div>
+
+      <div class="ana-admin" data-for="pins">
+        <button class="btn-ghost ana-learn" onclick="analyticsLearn()">Re-learn delivery points from GPS</button>
+        <p class="ana-help">Recomputes every address from delivery GPS. Usually run nightly.</p>
+      </div>
+
+    </div>
+
+    <!-- ── Status bar (shared) ────────────────────────────── -->
+    <div id="status-bar"></div>
+
+  </nav>
+
+  <!-- Sidebar Toggle Button -->
+  <button id="sidebar-toggle" class="sidebar-toggle" title="Toggle Sidebar">
+    ▶ <!-- Arrow will be rotated by CSS -->
+  </button>
+
+  <!-- Layer switcher lives on the map (bottom-right via MapLibre control) -->
+
+  <script src="js/scripts.js"></script>
+  <script src="js/agent.js"></script>            <!-- NEW: map assistant (load after scripts.js) -->
+  <script src="js/analytics.js"></script>        <!-- NEW: Analytics tab (load after scripts.js) -->
+</body>
+</html>

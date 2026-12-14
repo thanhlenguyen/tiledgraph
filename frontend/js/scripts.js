@@ -53,7 +53,7 @@ const ES_URL = '/es';
 // Map defaults
 // ---------------------------------------------------------------------------
 const DEFAULT_CENTER = [46.597, 24.876]; // Riyadh
-const DEFAULT_ZOOM   = 9;
+const DEFAULT_ZOOM   = 10;
 
 // ---------------------------------------------------------------------------
 // Colour palettes
@@ -311,6 +311,9 @@ function restoreActiveLayers() {
 
     // Analytics tab (analytics.js) hexagons and lines
     window.analyticsRestoreLayers?.();
+
+    // Fleet tab (fleet.js) geofences, stops, routes
+    window.fleetRestoreLayers?.();
 }
 
 
@@ -333,6 +336,8 @@ window.switchTab = (name) => {
     if (name !== 'isochrone') isoFullClear();
     if (name !== 'facility')  facilityFullClear();
     if (name !== 'analytics') window.analyticsClear?.();
+    if (name !== 'fleet')     window.fleetClear?.();      // hides vehicles, stops, geofences (data stays live)
+    if (name === 'fleet')     window.fleetShow?.();       // shows them again, already up to date
 };
 
 

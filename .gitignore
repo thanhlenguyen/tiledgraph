@@ -1,4 +1,7 @@
-.vscode
+# Secrets — never commit
+.env
+
+# Large / generated data (lives in DATA_DIR on the server)
 data/
 env/
 checkcode
@@ -8,3 +11,16 @@ buildingfloors.geojson
 # Large GIS datasets
 buildingfloors.geojson
 data_preparation/buildingfloors.geojson
+env.example
+
+# Runtime
+logs/
+*.log
+agent_log.jsonl
+
+# Python / editor
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store

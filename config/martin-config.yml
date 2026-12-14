@@ -1,22 +1,7 @@
 # ==================== GLOBAL SETTINGS ====================
 
-# Connection keep alive timeout
-keep_alive: 75
-
-# The socket address to bind
-listen_addresses: '0.0.0.0:3000'
-
 # Base path for TileJSON URLs and routes (set if behind a reverse proxy)
 base_path: null
-# route_prefix: null  # Alternative for full API prefix
-
-# Preferred compression (brotli is generally better)
-preferred_encoding: brotli
-
-web_ui: enable-for-all
-
-# Worker processes 
-worker_processes: 8
 
 # Cache configuration - increased and modernized
 cache:
@@ -38,6 +23,12 @@ cors:
     - "*"
   max_age: 3600
 
+# Connection keep alive timeout
+keep_alive: 75
+
+# The socket address to bind
+listen_addresses: '0.0.0.0:3000'
+
 # Observability
 observability:
   metrics:
@@ -46,27 +37,32 @@ observability:
 # Invalid sources handling (newer, safer default)
 on_invalid: warn
 
-# ==================== POSTGRES ====================
+# Preferred compression (brotli is generally better)
+preferred_encoding: brotli
 
-postgres:
-  connection_string: ${DATABASE_URL}
-  default_srid: 4326
+# route_prefix: null  # Alternative for full API prefix
 
-  # Auto-publish configuration (modernized from your old settings)
-  auto_publish:
-    tables:
-      from_schemas:
-        - topology
-      source_id_format: '{schema}.{table}'
-      id_columns: [id]           # Note: now a list
-      clip_geom: true
-      buffer: 64
-      extent: 4096
+# Use `enableforall` with care in production. The config also accepts `enable-for-all`, but that alias 
+web_ui: enableforall
 
-  # Additional modern options
-  auto_bounds: quick           # Good balance
-  pool_size: 20
-  reload_interval: 10m         # Auto-reload new tables/functions
+# Number of web server workers 
+worker_processes: 8
+
+# ==================== SPRITES & FONTS ====================
+
+sprites:
+  cache:
+    size_mb: 64
+  paths:
+    - /sprites
+  # sources: {}
+
+fonts:
+  cache:
+    size_mb: 64
+  paths:
+    - /fonts
+  # sources: {}
 
 # ==================== PMTILES ====================
 
@@ -90,22 +86,34 @@ mbtiles:
   paths: []
   # sources: {}                  # Named sources if needed
   convert_to_mlt: auto
+  
+  # ==================== POSTGRES ====================
+# postgres:
+#   - connection_string:  postgres://postgres:postgres@localhost:5432/db
+#     default_srid: 4326
+#   - connection_string:  postgres://postgres:postgres@another_host:5432/another_db
+#     default_srid: 3857
+postgres:
+  connection_string: ${DATABASE_URL}
+  default_srid: 4326
 
-# ==================== SPRITES & FONTS ====================
+  # Auto-publish configuration (modernized from your old settings)
+  auto_publish:
+    tables:
+      from_schemas:
+        - topology
+      source_id_format: '{schema}.{table}'
+      id_columns: [id]           # Note: now a list
+      clip_geom: true
+      buffer: 64
+      extent: 4096
 
-sprites:
-  cache:
-    size_mb: 64
-  paths:
-    - /sprites
-  # sources: {}
+  # Additional modern options
+  auto_bounds: quick           # Good balance
+  pool_size: 20
+  reload_interval: 10m         # Auto-reload new tables/functions
 
-fonts:
-  cache:
-    size_mb: 64
-  paths:
-    - /fonts
-  # sources: {}
+
 
 # ==================== STYLES ====================
 
@@ -117,6 +125,12 @@ styles:
   #   ...
   rendering:
     enabled: false             # Experimental server-side rendering
+        # Quality of rendered WebP and JPEG images, per format.
+    quality:
+      # Quality of JPEG images: 1 to 100. [default: 80]
+      jpeg: 80
+      # Quality of WebP images: 1 to 100, or `lossless` to keep every pixel. [default: 80]
+      webp: 80
 
 # TileJSON version parameter for better CDN caching (new feature)
 tilejson_url_version_param: null

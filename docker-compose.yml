@@ -2,20 +2,27 @@
 
 services:
   postgis:
-    image: pgrouting/pgrouting:18-3.6-4.0
+    build: ./postgis                                     # CHANGED: pgrouting:18 + TimescaleDB (postgis/Dockerfile)
+    image: tiledgraph/postgis:18-timescale               # NEW
     container_name: postgis_db
     restart: unless-stopped
     env_file:
-      - .env      
+      - .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command: >                                           # NEW: load TimescaleDB at start
+      postgres
+      -c shared_preload_libraries=timescaledb
+      -c timescaledb.telemetry_level=off
+      -c max_connections=200
     ports:
       - "5432:5432"
     volumes:
       - vsol:/var/lib/postgresql
       - ${DATA_DIR}:/data
+      - ./sql:/docker-entrypoint-initdb.d:ro             # NEW: only runs on an EMPTY volume (see scripts/apply_sql.sh)
     shm_size: 1g
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -23,8 +30,24 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:                                                 # NEW
+    image: redis:7.4-alpine
+    container_name: redis
+    restart: unless-stopped
+    # appendonly: the GPS queue survives a restart
+    # noeviction: when memory is full, refuse writes instead of deleting the queue
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec",
+              "--maxmemory", "768mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.3
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.6
     container_name: elasticsearch
     restart: unless-stopped
     environment:
@@ -52,7 +75,7 @@ services:
       nofile: 65536
 
   kibana:
-    image: docker.elastic.co/kibana/kibana:9.5.3
+    image: docker.elastic.co/kibana/kibana:9.5.6
     container_name: kibana
     restart: unless-stopped
     ports:
@@ -69,31 +92,31 @@ services:
       test: ["CMD-SHELL", "curl -s -f http://localhost:5601/api/status | grep -q 'green' || exit 1"]
       interval: 30s
       timeout: 10s
-      retries: 5    
-
-  typesense:
-    image: typesense/typesense:30.2
-    container_name: typesense
-    restart: unless-stopped
-    env_file:
-      - .env
-    ports:
-      - "8108:8108"
-    volumes:
-      - typesense-data:/data
-    command: >
-      --data-dir /data
-      --api-key=${TYPESENSE_API_KEY:-xyz}
-      --enable-cors
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8108/health"]
-      interval: 15s
-      timeout: 5s
       retries: 5
-      start_period: 10s
+
+  # typesense:
+  #   image: typesense/typesense:30.2
+  #   container_name: typesense
+  #   restart: unless-stopped
+  #   env_file:
+  #     - .env
+  #   ports:
+  #     - "8108:8108"
+  #   volumes:
+  #     - typesense-data:/data
+  #   command: >
+  #     --data-dir /data
+  #     --api-key=${TYPESENSE_API_KEY:-xyz}
+  #     --enable-cors
+  #   healthcheck:
+  #     test: ["CMD", "curl", "-f", "http://localhost:8108/health"]
+  #     interval: 15s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 10s
 
   martin:
-    image: ghcr.io/maplibre/martin:1.16.0
+    image: ghcr.io/maplibre/martin:2.1.0
     container_name: martin_server
     restart: unless-stopped
     env_file:
@@ -122,7 +145,7 @@ services:
       - tile_urls=    # change if you want a smaller extract
       - use_tiles_ignore_pbf=True      # Once built, don't rebuild from PBF on restart
       - force_rebuild=False          # set True only when you want to force a full rebuild
-      - server_threads=4     # adjust to your CPU cores 
+      - server_threads=4     # adjust to your CPU cores
       - build_elevation=False        # set True only if you need elevation data
       - build_admins=False
       - build_time_zones=False
@@ -134,7 +157,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 10
-      start_period: 500s   # first build can take a while 
+      start_period: 500s   # first build can take a while
 
   vroom:
     image: ghcr.io/vroom-project/vroom-docker:latest
@@ -167,6 +190,7 @@ services:
 
   routing-api:
     build: ./routing-api              # uses routing-api/Dockerfile: installs packages once
+    image: tiledgraph/routing-api:local                  # NEW: shared with tracking-worker and gps-archive
     container_name: routing-api
     restart: unless-stopped
     env_file:
@@ -175,11 +199,17 @@ services:
       - AGENT_PROVIDER=openai
       - AGENT_BASE_URL=http://ollama:11434/v1
       - AGENT_MODEL=qwen2.5:7b
+      - REDIS_URL=redis://redis:6379/0                   # NEW: live tracking
+      - GPS_ARCHIVE_DIR=/archive                         # NEW: GPS history (DuckDB reads Parquet here)
     volumes:
       - ./routing-api:/app            # live code: edit files on your PC, then restart
+      - ./scripts:/scripts:ro                            # NEW: docker compose exec routing-api python /scripts/…
+      - ${DATA_DIR}/gps-archive:/archive:ro              # NEW
     working_dir: /app
     depends_on:
       postgis:
+        condition: service_healthy
+      redis:       
         condition: service_healthy
       valhalla:
         condition: service_healthy
@@ -194,12 +224,61 @@ services:
       retries: 3
       start_period: 30s
 
+  tracking-worker:                                       # NEW — run exactly ONE
+    build: ./routing-api
+    image: tiledgraph/routing-api:local                  # same image as routing-api
+    container_name: tracking-worker
+    restart: unless-stopped
+    command: ["python", "tracking_worker.py"]
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - VALHALLA_URL=http://valhalla:8002
+      - TRACKING_WORKER_NAME=worker-1                    # fixed: a restart resumes its own backlog
+    volumes:
+      - ./routing-api:/app
+    working_dir: /app
+    depends_on:
+      postgis:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:                                         # healthy = heartbeat in Redis < 60 s old
+      test: ["CMD", "python", "-c", "import os,sys,time,redis; hb=redis.Redis.from_url(os.environ['REDIS_URL']).get('trk:worker:heartbeat'); sys.exit(0 if hb and time.time()-int(hb)<60 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 20s
+
+  gps-archive:                                           # NEW — finished GPS days → Parquet, every hour
+    build: ./routing-api
+    image: tiledgraph/routing-api:local
+    container_name: gps-archive
+    restart: unless-stopped
+    command: ["python", "gps_archive.py"]
+    env_file:
+      - .env
+    environment:
+      - GPS_ARCHIVE_DIR=/archive
+      - REDIS_URL=redis://redis:6379/0                   # late-GPS days flagged by tracking-worker
+    volumes:
+      - ./routing-api:/app
+      - ${DATA_DIR}/gps-archive:/archive
+    working_dir: /app
+    depends_on:
+      postgis:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   pgadmin:
-    image: dpage/pgadmin4:9.19
+    image: dpage/pgadmin4:9.20
     container_name: pgadmin4
     restart: always
-    env_file: 
-      - .env    
+    env_file:
+      - .env
     environment:
       - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:-admin@admin.com}
       - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:-admin}
@@ -208,15 +287,26 @@ services:
     depends_on:
       - postgis
 
-  typesense-dashboard:
-    image: bfritscher/typesense-dashboard:latest
-    container_name: typesense_dashboard
+  redisinsight:                                          # NEW (optional): browse Redis like pgAdmin
+    image: redis/redisinsight:latest                     # open http://localhost:5540, add database host "redis", port 6379
+    container_name: redisinsight
     restart: unless-stopped
     ports:
-      - "8109:80"   #http://localhost:8109/#/collection
+      - "5540:5540"
+    volumes:
+      - redisinsight-data:/data
     depends_on:
-      - typesense
-      
+      - redis
+
+  # typesense-dashboard:
+  #   image: bfritscher/typesense-dashboard:latest
+  #   container_name: typesense_dashboard
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8109:80"   #http://localhost:8109/#/collection
+  #   depends_on:
+  #     - typesense
+
   nginx:
     image: nginx:alpine
     container_name: nginx
@@ -232,10 +322,19 @@ services:
       - valhalla
       - vroom
 
+  tunnel:                                                # NEW, optional: temporary public HTTPS address,
+    image: cloudflare/cloudflared:2026.10.6              # e.g. to test Traccar Client on a phone.
+    container_name: tunnel                               # Starts ONLY when asked:
+    profiles: ["tunnel"]                                 #   docker compose --profile tunnel up -d tunnel
+    command: tunnel --no-autoupdate --url http://nginx:80  # address: docker compose logs tunnel | grep trycloudflare
+    depends_on:                                          # Anyone with the address can reach your API:
+      - nginx                                            # set TRACKING_INGEST_KEY in .env first.
+
 volumes:
   vsol:
-  esdata:        
-  kibana-data: 
-  typesense-data:
+  esdata:
+  kibana-data:
+  # typesense-data:
   ollama:
- 
+  redis-data:                                            # NEW
+  redisinsight-data:

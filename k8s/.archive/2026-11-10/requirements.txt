@@ -1,0 +1,6 @@
+# In your routing-api folder
+psycopg2-binary
+fastapi
+httpx
+pydantic
+uvicorn[standard]

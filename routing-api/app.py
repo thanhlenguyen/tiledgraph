@@ -193,7 +193,7 @@ app = FastAPI(
 # Allow the browser frontend (any origin) to call this API.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],   # Tighten in production (list your frontend origins)
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -1079,6 +1079,17 @@ if __name__ != "__main__" and "analytics" not in _sys.modules:
     # delivery-point learning). Same guard idea as the agent below.
     from analytics import router as analytics_router
     app.include_router(analytics_router)
+
+if __name__ != "__main__" and "tracking" not in _sys.modules:
+    # Phase 1 + 4: live GPS tracking, geofences, ETAs, dynamic re-planning.
+    # The continuous work runs in tracking_worker.py (separate container).
+    from tracking import router as tracking_router
+    app.include_router(tracking_router)
+
+if __name__ != "__main__" and "gps_history" not in _sys.modules:
+    # Long-term GPS history: DuckDB over the Parquet archive written by gps_archive.py
+    from gps_history import router as gps_history_router
+    app.include_router(gps_history_router)
 
 if __name__ != "__main__" and "agent" not in _sys.modules:
     # Normal start: uvicorn imports app first, then we load the agent.
